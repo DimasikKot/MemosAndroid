@@ -102,6 +102,7 @@ private fun VideoViewerScreen(
                 VideoView(ctx).apply {
                     keepScreenOn = true
                     setVideoURI(Uri.parse(videoUrl), authHeaders)
+                    val controller = MediaController(ctx)
                     setOnPreparedListener {
                         start()
                         prepared = true
@@ -111,10 +112,9 @@ private fun VideoViewerScreen(
                         true
                     }
                     setOnClickListener {
-                        val controller = mediaController
-                        if (controller?.isShowing == true) controller.hide() else controller?.show()
+                        if (controller.isShowing) controller.hide() else controller.show()
                     }
-                    mediaController = MediaController(ctx)
+                    mediaController = controller
                 }
             }
         )
