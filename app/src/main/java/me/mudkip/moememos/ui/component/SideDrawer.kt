@@ -201,7 +201,7 @@ fun SideDrawer(
                 TagDrawerItem(
                     tag = tag.name,
                     count = tag.count,
-                    selected = currentRoute == AppRoute.Tag(tag),
+                    selected = currentRoute == AppRoute.Tag(tag.name),
                     memosBackStack = memosBackStack,
                     drawerState = drawerState
                 )
