@@ -1,5 +1,6 @@
 package me.mudkip.moememos.ui.page.memos
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -33,6 +34,7 @@ import me.mudkip.moememos.data.model.homeHeaderTitle
 import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.component.SyncStatusBadge
+import me.mudkip.moememos.ui.component.UploadProgressBar
 import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.viewmodel.LocalMemos
@@ -91,6 +93,7 @@ private fun MemosHomePageContent(
 
     Scaffold(
         topBar = {
+            Column {
             TopAppBar(
                 title = {
                     Text(
@@ -128,6 +131,10 @@ private fun MemosHomePageContent(
                     }
                 }
             )
+            syncStatus.upload?.let { upload ->
+                UploadProgressBar(upload = upload)
+            }
+            }
         },
 
         floatingActionButton = {

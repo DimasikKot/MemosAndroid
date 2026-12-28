@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skydoves.sandwich.ApiResponse
 import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
@@ -32,6 +34,7 @@ import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.ui.media.MediaViewerActivity
 import me.mudkip.moememos.util.extractPreviewContent
+import me.mudkip.moememos.util.mediaAuthHeaders
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import kotlin.math.ceil
@@ -91,7 +94,9 @@ fun MemoResourceContent(memo: MemoRepresentable) {
     val cols = 3
     val context = LocalContext.current
     val memosViewModel = LocalMemos.current
-    val okHttpClient = LocalUserState.current.okHttpClient
+    val userState = LocalUserState.current
+    val okHttpClient = userState.okHttpClient
+    val account by userState.currentAccount.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val mediaList = remember(memo.resources) {
         memo.resources.filter {
@@ -129,7 +134,12 @@ fun MemoResourceContent(memo: MemoRepresentable) {
                                     modifier = itemModifier,
                                     onClick = {
                                         scope.launch {
-                                            openVideoResource(context, resource, okHttpClient) { identifier, uri ->
+                                            openVideoResource(
+                                                context,
+                                                resource,
+                                                okHttpClient,
+                                                mediaAuthHeaders(account, resource.uri)
+                                            ) { identifier, uri ->
                                                 if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
                                                     memosViewModel.getResourceById(identifier)
                                                 } else {

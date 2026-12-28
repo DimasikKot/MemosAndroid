@@ -34,6 +34,7 @@ import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.Resource
 import me.mudkip.moememos.data.model.SyncStatus
 import me.mudkip.moememos.data.model.TagInfo
+import me.mudkip.moememos.data.model.UploadProgress
 import me.mudkip.moememos.data.model.User
 import me.mudkip.moememos.ext.getErrorMessage
 import me.mudkip.moememos.ext.string
@@ -753,7 +754,10 @@ class SyncingRepository(
         var failedUploads = 0
 
         for (resource in resources) {
-            val ensured = ensureUploadedResource(resource, localMemo.remoteId)
+            setUploadProgress(UploadProgress(resource.filename, 0f))
+            val ensured = ensureUploadedResource(resource, localMemo.remoteId) { fraction ->
+                setUploadProgress(UploadProgress(resource.filename, fraction))
+            }
             if (ensured?.remoteId != null) {
                 uploaded.add(ensured.remoteId)
             } else if (resource.remoteId == null) {
@@ -766,7 +770,8 @@ class SyncingRepository(
 
     private suspend fun ensureUploadedResource(
         resource: ResourceEntity,
-        memoRemoteId: String?
+        memoRemoteId: String?,
+        onUploadProgress: ((Float) -> Unit)? = null
     ): ResourceEntity? {
         if (resource.remoteId != null) {
             return resource
@@ -788,7 +793,8 @@ class SyncingRepository(
             type = resource.mimeType?.toMediaTypeOrNull(),
             contentLength = file.length(),
             openInputStream = { file.inputStream() },
-            memoRemoteId = memoRemoteId
+            memoRemoteId = memoRemoteId,
+            onUploadProgress = onUploadProgress
         )
 
         val remoteResource = uploaded.getOrNull() ?: return null
@@ -938,7 +944,10 @@ class SyncingRepository(
     private suspend fun pushLocalResource(identifier: String): Boolean {
         pendingDetailedSyncError = null
         val local = memoDao.getResourceById(identifier, accountKey) ?: return true
-        val ensured = ensureUploadedResource(local, memoRemoteId = null)
+        setUploadProgress(UploadProgress(local.filename, 0f))
+        val ensured = ensureUploadedResource(local, memoRemoteId = null) { fraction ->
+            setUploadProgress(UploadProgress(local.filename, fraction))
+        }
             ?: run {
                 pendingDetailedSyncError = ATTACHMENT_UPLOAD_FAILED_MESSAGE
                 return false
@@ -983,6 +992,7 @@ class SyncingRepository(
                 } finally {
                     refreshUnsyncedCount()
                     setSyncing(false)
+                    setUploadProgress(null)
                 }
             }
         }
@@ -1003,6 +1013,10 @@ class SyncingRepository(
 
     private fun setSyncing(syncing: Boolean) {
         _syncStatus.update { it.copy(syncing = syncing) }
+    }
+
+    private fun setUploadProgress(progress: UploadProgress?) {
+        _syncStatus.update { it.copy(upload = progress) }
     }
 
     private fun setSyncError(message: String?) {

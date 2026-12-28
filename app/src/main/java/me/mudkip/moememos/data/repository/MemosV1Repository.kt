@@ -275,12 +275,13 @@ class MemosV1Repository(
         type: MediaType?,
         contentLength: Long?,
         openInputStream: () -> java.io.InputStream,
-        memoRemoteId: String?
+        memoRemoteId: String?,
+        onUploadProgress: ((Float) -> Unit)?
     ): ApiResponse<Resource> {
         if (contentLength != null && contentLength > CHUNKED_UPLOAD_THRESHOLD_BYTES) {
             // Null means the server has no chunked upload route (pre-26.x);
             // fall through to the inline request those servers accept.
-            uploadAttachmentInChunks(filename, type, contentLength, openInputStream, memoRemoteId)
+            uploadAttachmentInChunks(filename, type, contentLength, openInputStream, memoRemoteId, onUploadProgress)
                 ?.let { return it }
         }
         val requestBody = StreamingBase64JsonRequestBody(
@@ -288,7 +289,8 @@ class MemosV1Repository(
             type = type?.toString() ?: "application/octet-stream",
             memo = memoRemoteId?.let { getName(it) },
             contentLength = contentLength,
-            openInputStream = openInputStream
+            openInputStream = openInputStream,
+            onProgress = onUploadProgress
         )
         return memosApi.createResource(requestBody).mapSuccess { convertResource(this) }
     }
@@ -303,7 +305,8 @@ class MemosV1Repository(
         type: MediaType?,
         contentLength: Long,
         openInputStream: () -> InputStream,
-        memoRemoteId: String?
+        memoRemoteId: String?,
+        onUploadProgress: ((Float) -> Unit)?
     ): ApiResponse<Resource>? {
         val mimeType = type?.toString() ?: "application/octet-stream"
         val memoName = memoRemoteId?.let { getName(it) }
@@ -358,6 +361,7 @@ class MemosV1Repository(
                     IllegalStateException("unexpected upload offset: committed=$committed expected=$end")
                 )
             }
+            onUploadProgress?.invoke((end.toFloat() / contentLength).coerceAtMost(1f))
             if (finishWrite) {
                 val attachment = result.attachment
                     ?: return ApiResponse.Failure.Exception(IllegalStateException("upload finished without an attachment"))

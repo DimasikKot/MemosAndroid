@@ -139,6 +139,7 @@ suspend fun openVideoResource(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
+    authHeaders: Map<String, String> = emptyMap(),
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ) {
     val mimeType = resolveMimeType(resource)
@@ -156,12 +157,13 @@ suspend fun openVideoResource(
             Intent(context, VideoViewerActivity::class.java).apply {
                 putExtra(VideoViewerActivity.EXTRA_VIDEO_URL, playbackUri.toString())
                 putExtra(VideoViewerActivity.EXTRA_MIME_TYPE, mimeType)
+                putExtra(VideoViewerActivity.EXTRA_FILENAME, resource.filename)
             }
         )
         return
     }
 
-    val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+    val file = resolveAttachmentFile(context, resource, okHttpClient, authHeaders, cacheCanonical)
     val viewUri = file?.let {
         MoeMemosFileProvider.getFileUri(context, it, resource.filename)
     } ?: run {
@@ -220,7 +222,7 @@ private suspend fun loadVideoFrame(
             // Stream only the needed range through MediaMetadataRetriever instead
             // of downloading the whole file; fall back to the cached download.
             extractVideoFrame { it.setDataSource(local.toString(), authHeaders) }?.let { return it }
-            val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+            val file = resolveAttachmentFile(context, resource, okHttpClient, authHeaders, cacheCanonical)
                 ?: return null
             extractVideoFrame { it.setDataSource(file.absolutePath) }
         }

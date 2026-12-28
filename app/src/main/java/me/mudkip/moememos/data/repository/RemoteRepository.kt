@@ -46,7 +46,8 @@ abstract class RemoteRepository {
         type: MediaType?,
         contentLength: Long?,
         openInputStream: () -> InputStream,
-        memoRemoteId: String? = null
+        memoRemoteId: String? = null,
+        onUploadProgress: ((Float) -> Unit)? = null
     ): ApiResponse<Resource>
 
     abstract suspend fun deleteResource(remoteId: String): ApiResponse<Unit>

@@ -7,14 +7,14 @@ import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.RequestBody
 import okio.BufferedSink
-import okio.source
 import java.io.InputStream
 import java.io.OutputStream
 
 class InputStreamRequestBody(
     private val mediaType: MediaType?,
     private val length: Long?,
-    private val openInputStream: () -> InputStream
+    private val openInputStream: () -> InputStream,
+    private val onProgress: ((Float) -> Unit)? = null
 ) : RequestBody() {
     override fun contentType(): MediaType? = mediaType
 
@@ -24,7 +24,22 @@ class InputStreamRequestBody(
 
     override fun writeTo(sink: BufferedSink) {
         openInputStream().use { input ->
-            sink.writeAll(input.source())
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            var total = 0L
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                sink.write(buffer, 0, read)
+                total += read
+                reportProgress(total)
+            }
+        }
+    }
+
+    private fun reportProgress(total: Long) {
+        val totalLength = length
+        if (onProgress != null && totalLength != null && totalLength > 0) {
+            onProgress((total.toFloat() / totalLength).coerceAtMost(1f))
         }
     }
 }
@@ -34,7 +49,8 @@ class StreamingBase64JsonRequestBody(
     type: String,
     memo: String?,
     private val contentLength: Long?,
-    private val openInputStream: () -> InputStream
+    private val openInputStream: () -> InputStream,
+    private val onProgress: ((Float) -> Unit)? = null
 ) : RequestBody() {
     private val prefix: String
     private val suffix: String
@@ -81,7 +97,18 @@ class StreamingBase64JsonRequestBody(
         openInputStream().use { input ->
             val stream = Base64OutputStream(NoCloseOutputStream(sink.outputStream()), Base64.NO_WRAP)
             stream.use { base64 ->
-                input.copyTo(base64)
+                val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                var total = 0L
+                val totalLength = contentLength
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    base64.write(buffer, 0, read)
+                    total += read
+                    if (onProgress != null && totalLength != null && totalLength > 0) {
+                        onProgress((total.toFloat() / totalLength).coerceAtMost(1f))
+                    }
+                }
             }
         }
         sink.writeUtf8(suffix)

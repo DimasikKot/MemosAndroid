@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skydoves.sandwich.ApiResponse
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,7 @@ import me.mudkip.moememos.R
 import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.ResourceRepresentable
 import me.mudkip.moememos.ext.string
+import me.mudkip.moememos.util.mediaAuthHeaders
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import okhttp3.OkHttpClient
@@ -68,12 +70,14 @@ fun Attachment(
     val context = LocalContext.current
     val memosViewModel = LocalMemos.current
     val userStateViewModel = LocalUserState.current
+    val account by userStateViewModel.currentAccount.collectAsStateWithLifecycle()
+    val authHeaders = remember(account, resource.uri) { mediaAuthHeaders(account, resource.uri) }
     AttachmentActions(
         filename = resource.filename.ifBlank { "attachment" },
         mimeType = resolveMimeType(resource),
         onRemove = onRemove
     ) {
-        val file = resolveAttachmentFile(context, resource, userStateViewModel.okHttpClient) { identifier, uri ->
+        val file = resolveAttachmentFile(context, resource, userStateViewModel.okHttpClient, authHeaders) { identifier, uri ->
             if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
                 memosViewModel.getResourceById(identifier)
             } else {
@@ -226,6 +230,7 @@ internal suspend fun resolveAttachmentFile(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
+    authHeaders: Map<String, String> = emptyMap(),
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ): File? {
     existingLocalFile(resource)?.let { return it }
@@ -235,7 +240,7 @@ internal suspend fun resolveAttachmentFile(
         return null
     }
 
-    val downloaded = downloadAttachment(context, okHttpClient, resource.uri, resource.filename) ?: return null
+    val downloaded = downloadAttachment(context, okHttpClient, resource.uri, resource.filename, authHeaders) ?: return null
     val resourceEntity = resource as? ResourceEntity ?: return downloaded
 
     val cached = cacheCanonical(resourceEntity.identifier, downloaded.toUri())
@@ -263,9 +268,12 @@ private suspend fun downloadAttachment(
     context: Context,
     okHttpClient: OkHttpClient,
     url: String,
-    filename: String
+    filename: String,
+    authHeaders: Map<String, String>
 ): File? = withContext(Dispatchers.IO) {
-    val request = Request.Builder().url(url).get().build()
+    val request = Request.Builder().url(url).apply {
+        authHeaders.forEach { (name, value) -> header(name, value) }
+    }.get().build()
     okHttpClient.newCall(request).execute().use { response ->
         if (!response.isSuccessful) {
             return@withContext null

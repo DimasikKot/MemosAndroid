@@ -152,12 +152,13 @@ class MemosV0Repository (
         type: MediaType?,
         contentLength: Long?,
         openInputStream: () -> java.io.InputStream,
-        memoRemoteId: String?
+        memoRemoteId: String?,
+        onUploadProgress: ((Float) -> Unit)?
     ): ApiResponse<Resource> {
         val file = MultipartBody.Part.createFormData(
             "file",
             filename,
-            InputStreamRequestBody(type, contentLength, openInputStream)
+            InputStreamRequestBody(type, contentLength, openInputStream, onUploadProgress)
         )
         return memosApi.uploadResource(file).mapSuccess {
             convertResource(this)
