@@ -26,9 +26,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.components.markdownComponents
+import com.mikepenz.markdown.compose.extendedspans.ExtendedSpans
+import com.mikepenz.markdown.compose.extendedspans.RoundedCornerSpanPainter
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
 import com.mikepenz.markdown.compose.elements.MarkdownTable
 import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
@@ -40,6 +43,7 @@ import com.mikepenz.markdown.model.ImageData
 import com.mikepenz.markdown.model.ImageTransformer
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
+import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.utils.EntityConverter
 import me.mudkip.moememos.util.findCustomTagMatches
@@ -123,6 +127,19 @@ fun Markdown(
                 bullet = bodyTextStyle,
                 list = bodyTextStyle
             ),
+            extendedSpans = markdownExtendedSpans {
+                remember {
+                    ExtendedSpans(
+                        RoundedCornerSpanPainter(
+                            cornerRadius = 4.sp,
+                            padding = RoundedCornerSpanPainter.TextPaddingValues(
+                                horizontal = 4.sp,
+                                vertical = 1.sp
+                            )
+                        )
+                    )
+                }
+            },
             annotator = markdownAnnotator(
                 config = markdownAnnotatorConfig(eolAsNewLine = true),
                 annotate = { content, child ->
