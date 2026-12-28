@@ -219,7 +219,7 @@ private suspend fun loadVideoFrame(
         "http", "https" -> {
             // Stream only the needed range through MediaMetadataRetriever instead
             // of downloading the whole file; fall back to the cached download.
-            extractVideoFrame { it.setDataSource(context, local, authHeaders) }?.let { return it }
+            extractVideoFrame { it.setDataSource(local.toString(), authHeaders) }?.let { return it }
             val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
                 ?: return null
             extractVideoFrame { it.setDataSource(file.absolutePath) }

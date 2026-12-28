@@ -1,7 +1,7 @@
 package me.mudkip.moememos.ui.media
 
 import android.content.Context
-import android.media.MediaController
+import android.widget.MediaController
 import android.net.Uri
 import android.os.Bundle
 import android.widget.VideoView

@@ -322,8 +322,7 @@ class MemosV1Repository(
         val init = when (val response = memosApi.uploadAttachment(specBody)) {
             is ApiResponse.Success -> response.data
             is ApiResponse.Failure.Error -> {
-                val statusCode = response.statusCode
-                if (statusCode == 404 || statusCode == 405 || statusCode == 501) {
+                if (response.statusCode.code == 404 || response.statusCode.code == 405 || response.statusCode.code == 501) {
                     return null
                 }
                 return response.propagate()
@@ -378,7 +377,7 @@ class MemosV1Repository(
                     attempt++
                 }
                 is ApiResponse.Failure.Error -> {
-                    val retryable = response.statusCode.let { it == 500 || it == 502 || it == 503 || it == 504 }
+                    val retryable = response.statusCode.code.let { it == 500 || it == 502 || it == 503 || it == 504 }
                     if (!retryable || attempt >= MAX_UPLOAD_CHUNK_RETRIES) return response
                     attempt++
                 }
