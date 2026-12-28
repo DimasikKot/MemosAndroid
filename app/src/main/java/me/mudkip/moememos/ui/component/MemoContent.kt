@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -94,6 +95,7 @@ fun MemoResourceContent(memo: MemoRepresentable) {
     val userState = LocalUserState.current
     val okHttpClient = userState.okHttpClient
     val scope = rememberCoroutineScope()
+    val videoDownloads = remember { mutableStateMapOf<String, Float?>() }
     val mediaList = remember(memo.resources) {
         memo.resources.filter {
             val mimeType = resolveMimeType(it)
@@ -125,20 +127,31 @@ fun MemoResourceContent(memo: MemoRepresentable) {
                             .clip(RoundedCornerShape(4.dp))
                         Box(modifier = Modifier.fillMaxWidth(1f / (cols - colIndex))) {
                             if (resolveMimeType(resource).startsWith("video/")) {
+                                val videoKey = (resource as? ResourceEntity)?.identifier ?: resource.uri
                                 VideoThumbnail(
                                     resource = resource,
                                     modifier = itemModifier,
+                                    isLoading = videoDownloads.containsKey(videoKey),
+                                    downloadProgress = videoDownloads[videoKey],
                                     onClick = {
-                                        scope.launch {
-                                            openVideoResource(
-                                                context,
-                                                resource,
-                                                okHttpClient
-                                            ) { identifier, uri ->
-                                                if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
-                                                    memosViewModel.getResourceById(identifier)
-                                                } else {
-                                                    null
+                                        if (!videoDownloads.containsKey(videoKey)) {
+                                            videoDownloads[videoKey] = null
+                                            scope.launch {
+                                                try {
+                                                    openVideoResource(
+                                                        context,
+                                                        resource,
+                                                        okHttpClient,
+                                                        onProgress = { videoDownloads[videoKey] = it }
+                                                    ) { identifier, uri ->
+                                                        if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
+                                                            memosViewModel.getResourceById(identifier)
+                                                        } else {
+                                                            null
+                                                        }
+                                                    }
+                                                } finally {
+                                                    videoDownloads.remove(videoKey)
                                                 }
                                             }
                                         }

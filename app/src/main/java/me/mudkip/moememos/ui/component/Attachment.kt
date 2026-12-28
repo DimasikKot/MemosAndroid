@@ -59,6 +59,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
 import java.io.File
+import java.io.IOException
 
 @Composable
 fun Attachment(
@@ -226,7 +227,8 @@ internal suspend fun resolveAttachmentFile(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
-    cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
+    cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?,
+    onProgress: ((Float) -> Unit)? = null
 ): File? {
     existingLocalFile(resource)?.let { return it }
 
@@ -235,7 +237,7 @@ internal suspend fun resolveAttachmentFile(
         return null
     }
 
-    val downloaded = downloadAttachment(context, okHttpClient, resource.uri, resource.filename) ?: return null
+    val downloaded = downloadAttachment(context, okHttpClient, resource.uri, resource.filename, onProgress) ?: return null
     val resourceEntity = resource as? ResourceEntity ?: return downloaded
 
     val cached = cacheCanonical(resourceEntity.identifier, downloaded.toUri())
@@ -263,20 +265,32 @@ private suspend fun downloadAttachment(
     context: Context,
     okHttpClient: OkHttpClient,
     url: String,
-    filename: String
+    filename: String,
+    onProgress: ((Float) -> Unit)? = null
 ): File? = withContext(Dispatchers.IO) {
     val request = Request.Builder().url(url).get().build()
     okHttpClient.newCall(request).execute().use { response ->
         if (!response.isSuccessful) {
-            return@withContext null
+            throw IOException("HTTP ${response.code} ${response.message} for $url")
         }
         val body = response.body
         val dir = File(context.cacheDir, "image_cache").also { it.mkdirs() }
         val suffix = "_${sanitizeFilename(filename.ifBlank { "attachment" })}"
         val target = File.createTempFile("attachment_", suffix, dir)
+        val totalLength = body.contentLength()
         body.byteStream().use { input ->
             target.outputStream().use { output ->
-                input.copyTo(output)
+                val buffer = ByteArray(256 * 1024)
+                var done = 0L
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read == -1) break
+                    output.write(buffer, 0, read)
+                    done += read
+                    if (onProgress != null && totalLength > 0) {
+                        onProgress((done.toFloat() / totalLength).coerceAtMost(1f))
+                    }
+                }
             }
         }
         target

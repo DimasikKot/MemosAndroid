@@ -14,13 +14,19 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skydoves.sandwich.ApiResponse
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.mudkip.moememos.MoeMemosFileProvider
@@ -60,6 +67,8 @@ private val videoFrameCache = LruCache<String, Bitmap>(64)
 fun VideoThumbnail(
     resource: ResourceRepresentable,
     modifier: Modifier = Modifier,
+    isLoading: Boolean = false,
+    downloadProgress: Float? = null,
     onClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -127,6 +136,41 @@ fun VideoThumbnail(
                 modifier = Modifier.size(24.dp)
             )
         }
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.55f))
+            )
+            if (downloadProgress != null) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(6.dp)
+                ) {
+                    LinearProgressIndicator(
+                        progress = { downloadProgress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = Color.White,
+                        trackColor = Color.White.copy(alpha = 0.3f)
+                    )
+                    Text(
+                        text = "${(downloadProgress * 100).toInt()}%",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier
+                            .align(Alignment.End)
+                            .padding(top = 2.dp)
+                    )
+                }
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.Center),
+                    color = Color.White
+                )
+            }
+        }
     }
 }
 
@@ -138,13 +182,14 @@ suspend fun openVideoResource(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
+    onProgress: ((Float) -> Unit)? = null,
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ) {
     try {
         val mimeType = resolveMimeType(resource)
         // OkHttp already attaches the auth token via the account client's
         // interceptor; no manual headers needed here.
-        val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+        val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical, onProgress)
         val viewUri = file?.let {
             MoeMemosFileProvider.getFileUri(context, it, resource.filename)
         } ?: run {
@@ -183,9 +228,13 @@ suspend fun openVideoResource(
                 Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
             }
         }
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Timber.d(e)
-        Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
+        val message = e.message?.takeIf { it.isNotBlank() }
+            ?: context.getString(R.string.failed_to_open_attachment)
+        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
     }
 }
 
