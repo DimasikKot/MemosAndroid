@@ -80,7 +80,9 @@ import me.mudkip.moememos.ext.titleResource
 import me.mudkip.moememos.ui.component.ActionIconButton
 import me.mudkip.moememos.ui.component.Attachment
 import me.mudkip.moememos.ui.component.InputImage
+import me.mudkip.moememos.ui.component.InputVideo
 import me.mudkip.moememos.ui.component.MemoLocationRow
+import me.mudkip.moememos.ui.component.resolveMimeType
 import me.mudkip.moememos.viewmodel.MemoInputViewModel
 import java.time.Instant
 
@@ -301,11 +303,14 @@ internal fun MemoInputEditor(
     location: MemoLocation? = null,
     onLocationClick: () -> Unit = {},
 ) {
-    val imageResources = remember(uploadResources) {
-        uploadResources.filter { it.mimeType?.startsWith("image/") == true }
+    val visualResources = remember(uploadResources) {
+        uploadResources.filter {
+            val mimeType = resolveMimeType(it)
+            mimeType.startsWith("image/") || mimeType.startsWith("video/")
+        }
     }
-    val attachmentResources = remember(uploadResources) {
-        uploadResources.filterNot { it.mimeType?.startsWith("image/") == true }
+    val attachmentResources = remember(uploadResources, visualResources) {
+        uploadResources.filterNot { it in visualResources }
     }
 
     Column(
@@ -362,7 +367,7 @@ internal fun MemoInputEditor(
             MemoLocationRow(it, Modifier.padding(horizontal = 20.dp), onClick = onLocationClick)
         }
 
-        if (imageResources.isNotEmpty()) {
+        if (visualResources.isNotEmpty()) {
             LazyRow(
                 modifier = Modifier
                     .height(80.dp)
@@ -373,8 +378,12 @@ internal fun MemoInputEditor(
                     ),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                items(imageResources, key = { it.identifier }) { resource ->
-                    InputImage(resource = resource, inputViewModel = inputViewModel)
+                items(visualResources, key = { it.identifier }) { resource ->
+                    if (resolveMimeType(resource).startsWith("video/")) {
+                        InputVideo(resource = resource, inputViewModel = inputViewModel)
+                    } else {
+                        InputImage(resource = resource, inputViewModel = inputViewModel)
+                    }
                 }
             }
         }

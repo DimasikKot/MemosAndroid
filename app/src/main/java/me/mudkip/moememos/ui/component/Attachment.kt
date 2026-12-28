@@ -222,7 +222,7 @@ private fun AttachmentChip(
     }
 }
 
-private suspend fun resolveAttachmentFile(
+internal suspend fun resolveAttachmentFile(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
@@ -287,7 +287,7 @@ private fun sanitizeFilename(filename: String): String {
     return filename.replace(Regex("[^A-Za-z0-9._-]"), "_")
 }
 
-private fun resolveMimeType(resource: ResourceRepresentable): String {
+internal fun resolveMimeType(resource: ResourceRepresentable): String {
     resource.mimeType?.takeIf { it.isNotBlank() }?.let { return it }
     val extension = resource.filename.substringAfterLast('.', "").lowercase()
     return MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: "application/octet-stream"

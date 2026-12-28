@@ -15,11 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.skydoves.sandwich.ApiResponse
+import kotlinx.coroutines.launch
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.MemoRepresentable
@@ -29,6 +32,7 @@ import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.ui.media.MediaViewerActivity
 import me.mudkip.moememos.util.extractPreviewContent
+import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import kotlin.math.ceil
 
@@ -86,35 +90,74 @@ fun MemoContent(
 fun MemoResourceContent(memo: MemoRepresentable) {
     val cols = 3
     val context = LocalContext.current
-    val imageList = memo.resources.filter { it.mimeType?.startsWith("image/") == true }
+    val memosViewModel = LocalMemos.current
+    val okHttpClient = LocalUserState.current.okHttpClient
+    val scope = rememberCoroutineScope()
+    val mediaList = remember(memo.resources) {
+        memo.resources.filter {
+            val mimeType = resolveMimeType(it)
+            mimeType.startsWith("image/") || mimeType.startsWith("video/")
+        }
+    }
+    val imageList = remember(mediaList) {
+        mediaList.filter { resolveMimeType(it).startsWith("image/") }
+    }
+    val imageIndexByKey = remember(imageList) {
+        imageList.mapIndexed { index, resource ->
+            ((resource as? ResourceEntity)?.identifier ?: resource.uri) to index
+        }.toMap()
+    }
     val imageUrls = remember(imageList) {
         imageList.map { resource -> resource.localUri ?: resource.uri }
     }
-    if (imageList.isNotEmpty()) {
-        val rows = ceil(imageList.size.toFloat() / cols).toInt()
+    if (mediaList.isNotEmpty()) {
+        val rows = ceil(mediaList.size.toFloat() / cols).toInt()
         for (rowIndex in 0 until rows) {
             Row {
                 for (colIndex in 0 until cols) {
                     val index = rowIndex * cols + colIndex
-                    if (index < imageList.size) {
+                    if (index < mediaList.size) {
+                        val resource = mediaList[index]
+                        val itemModifier = Modifier
+                            .aspectRatio(1f)
+                            .padding(2.dp)
+                            .clip(RoundedCornerShape(4.dp))
                         Box(modifier = Modifier.fillMaxWidth(1f / (cols - colIndex))) {
-                            MemoImage(
-                                url = imageList[index].localUri ?: imageList[index].uri,
-                                modifier = Modifier
-                                    .aspectRatio(1f)
-                                    .padding(2.dp)
-                                    .clip(RoundedCornerShape(4.dp)),
-                                resourceIdentifier = (imageList[index] as? ResourceEntity)?.identifier,
-                                onClick = {
-                                    context.startActivity(
-                                        Intent(context, MediaViewerActivity::class.java).apply {
-                                            putExtra(MediaViewerActivity.EXTRA_IMAGE_URLS, imageUrls.toTypedArray())
-                                            putExtra(MediaViewerActivity.EXTRA_INITIAL_INDEX, index)
-                                            putExtra(MediaViewerActivity.EXTRA_CAPTION, memo.content)
+                            if (resolveMimeType(resource).startsWith("video/")) {
+                                VideoThumbnail(
+                                    resource = resource,
+                                    modifier = itemModifier,
+                                    onClick = {
+                                        scope.launch {
+                                            openVideoResource(context, resource, okHttpClient) { identifier, uri ->
+                                                if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
+                                                    memosViewModel.getResourceById(identifier)
+                                                } else {
+                                                    null
+                                                }
+                                            }
                                         }
-                                    )
-                                }
-                            )
+                                    }
+                                )
+                            } else {
+                                MemoImage(
+                                    url = resource.localUri ?: resource.uri,
+                                    modifier = itemModifier,
+                                    resourceIdentifier = (resource as? ResourceEntity)?.identifier,
+                                    onClick = {
+                                        val imageIndex = imageIndexByKey[
+                                            (resource as? ResourceEntity)?.identifier ?: resource.uri
+                                        ] ?: 0
+                                        context.startActivity(
+                                            Intent(context, MediaViewerActivity::class.java).apply {
+                                                putExtra(MediaViewerActivity.EXTRA_IMAGE_URLS, imageUrls.toTypedArray())
+                                                putExtra(MediaViewerActivity.EXTRA_INITIAL_INDEX, imageIndex)
+                                                putExtra(MediaViewerActivity.EXTRA_CAPTION, memo.content)
+                                            }
+                                        )
+                                    }
+                                )
+                            }
                         }
                     } else {
                         Spacer(modifier = Modifier.fillMaxWidth(1f / cols))
@@ -123,7 +166,10 @@ fun MemoResourceContent(memo: MemoRepresentable) {
             }
         }
     }
-    memo.resources.filterNot { it.mimeType?.startsWith("image/") == true }.forEach { resource ->
+    memo.resources.filterNot { resource ->
+        val mimeType = resolveMimeType(resource)
+        mimeType.startsWith("image/") || mimeType.startsWith("video/")
+    }.forEach { resource ->
         Attachment(resource)
     }
 }

@@ -302,7 +302,7 @@ fun MemoInputPage(
                 onTagSelected = { tag -> text = completeTag(text, tag) },
                 onToggleTodoItem = ::toggleTask,
                 onPickImage = {
-                    pickImages.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                    pickImages.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
                 },
                 onPickAttachment = {
                     pickAttachment.launch(arrayOf("*/*"))
