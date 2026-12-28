@@ -4,43 +4,39 @@
 
 <img alt="Memos Check" src="https://memos.moe/memos.png" width="160" height="160" />
 
-**Memos Check** is an app to help you capture thoughts and ideas.
+**Memos Check** — это приложение для захвата мыслей и идей.
 
-You can use Memos Check with either a self-hosted [✍️memos](https://github.com/usememos/memos) server or locally on your device (no server required).
+Вы можете использовать Memos Check как с самостоятельно размещённым сервером [✍️memos](https://github.com/usememos/memos), так и локально на устройстве (сервер не требуется).
 
-**Note: Current Memos Check version supports Memos 0.21.0, Memos 0.27.0 to 0.31.0, and Memos 26.10 to 26.11.3. Memos update may introduce breaking API changes. If you are using an unsupported version, it is recommended to use [Mortis](https://github.com/mudkipme/mortis) to convert the newer Memos API to the Memos 0.21.0 API and re-login in Memos Check.**
+> **Примечание:** текущая версия Memos Check поддерживает Memos 0.21.0, Memos 0.27.0–0.31.0 и Memos 26.10–26.11.3. Обновление Memos может внести ломающие изменения в API. Если вы используете неподдерживаемую версию, рекомендуется использовать [Mortis](https://github.com/mudkipme/mortis) для преобразования нового API Memos в API Memos 0.21.0 и повторно войти в Memos Check.
 
-## Installation
+## Установка
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/me.mudkip.moememos/)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-     alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=me.mudkip.moememos)
+Приложение собрано под именем **Memos Check 1.0.0** и с собственным `applicationId`, поэтому его можно установить параллельно с оригинальным клиентом, не удаляя его.
 
-Or download and install the APK package from the [Releases section](https://github.com/mudkipme/MoeMemosAndroid/releases/latest).
+Скачайте и установите APK из [раздела Releases](https://github.com/mudkipme/MoeMemosAndroid/releases/latest).
 
-## Features
+## Возможности
 
-- Write memos like tweeting to yourself
-- Use Memos Check locally on your device (with backup and restore) or sync with your own ✍️memos server
-- Offline-first experience with automatic sync when you are back online
-- Material You design with dynamic themes and themed icon
-- Rich memo content: Markdown editor and renderer, images, non-image attachments, and to-do items
-- Organize and find memos with tags, pinning, and search
-- Home screen widget and share sheet integration (text, images, and webpages)
-- View your memo activity with a progress graph
-- Full privacy protection, no data collection
+- Записывайте мемо как твиты самому себе
+- Используйте Memos Check локально на устройстве (с резервным копированием и восстановлением) или синхронизируйтесь с собственным сервером ✍️memos
+- Offline-first: автоматическая синхронизация при появлении сети
+- Дизайн Material You с динамическими темами и тематической иконкой
+- Богатый контент мемо: Markdown-редактор и рендерер, изображения, вложения не-изображений и списки дел
+- Организация и поиск мемо: теги, закрепление и поиск
+- Сортировка тегов по количеству мемо и отображение количества тегов в меню
+- Виджет для главного экрана и интеграция с меню «Поделиться» (текст, изображения и веб-страницы)
+- График активности ваших мемо
+- Полная защита приватности, никакого сбора данных
 
-Memos Check is a third-party client for [✍️memos](https://github.com/usememos/memos) and both projects aren't affiliated with each other.
+Memos Check — это сторонний клиент для [✍️memos](https://github.com/usememos/memos), и оба проекта не связаны друг с другом.
 
-## Development
+## Разработка
 
-Memos Check tends to keep minimal and optimized for best native experience. The Android version is developed with Kotlin and Jetpack Compose.
+Memos Check стремится оставаться минималистичным и оптимизированным для лучшего нативного опыта. Android-версия разработана на Kotlin и Jetpack Compose.
 
-Any contributions are greatly appreciated.
+Любые вклады приветствуются.
 
-## License
+## Лицензия
 
-The Android version of Memos Check is under [GPLv3](LICENSE).
+Android-версия Memos Check распространяется по лицензии [GPLv3](LICENSE).
