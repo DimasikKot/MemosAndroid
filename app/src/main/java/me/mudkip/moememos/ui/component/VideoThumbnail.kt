@@ -44,7 +44,6 @@ import me.mudkip.moememos.MoeMemosFileProvider
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.ResourceRepresentable
-import me.mudkip.moememos.ui.media.VideoViewerActivity
 import me.mudkip.moememos.util.mediaAuthHeaders
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
@@ -132,8 +131,8 @@ fun VideoThumbnail(
 }
 
 /**
- * Streams remote videos in-app when possible; local files keep the external
- * player flow.
+ * Resolves the video to a local file (downloading it through OkHttp when the
+ * server requires auth) and hands it to an external player via ACTION_VIEW.
  */
 suspend fun openVideoResource(
     context: Context,
@@ -143,26 +142,6 @@ suspend fun openVideoResource(
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ) {
     val mimeType = resolveMimeType(resource)
-    val localFile = existingLocalFile(resource)
-    val playbackUri = localFile?.let { Uri.fromFile(it) }
-        ?: (resource.localUri ?: resource.uri).toUri()
-    val playable = when (playbackUri.scheme) {
-        "http", "https" -> true
-        "file" -> localFile != null
-        "content" -> true
-        else -> false
-    }
-    if (playable) {
-        context.startActivity(
-            Intent(context, VideoViewerActivity::class.java).apply {
-                putExtra(VideoViewerActivity.EXTRA_VIDEO_URL, playbackUri.toString())
-                putExtra(VideoViewerActivity.EXTRA_MIME_TYPE, mimeType)
-                putExtra(VideoViewerActivity.EXTRA_FILENAME, resource.filename)
-            }
-        )
-        return
-    }
-
     val file = resolveAttachmentFile(context, resource, okHttpClient, authHeaders, cacheCanonical)
     val viewUri = file?.let {
         MoeMemosFileProvider.getFileUri(context, it, resource.filename)
