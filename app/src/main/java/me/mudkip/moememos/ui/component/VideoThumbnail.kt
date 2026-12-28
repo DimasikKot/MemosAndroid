@@ -138,48 +138,54 @@ suspend fun openVideoResource(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
-    authHeaders: Map<String, String> = emptyMap(),
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ) {
-    val mimeType = resolveMimeType(resource)
-    val file = resolveAttachmentFile(context, resource, okHttpClient, authHeaders, cacheCanonical)
-    val viewUri = file?.let {
-        MoeMemosFileProvider.getFileUri(context, it, resource.filename)
-    } ?: run {
-        val local = (resource.localUri ?: resource.uri).toUri()
-        when (local.scheme) {
-            "content" -> local
-            "file" -> local.path?.let { path ->
-                File(path).takeIf { it.exists() }
-                    ?.let { MoeMemosFileProvider.getFileUri(context, it, resource.filename) }
-            }
-            else -> null
-        }
-    }
-
-    if (viewUri == null) {
-        Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
-        return
-    }
-
-    val viewIntent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(viewUri, mimeType)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
     try {
-        context.startActivity(viewIntent)
-    } catch (_: ActivityNotFoundException) {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = mimeType
-            putExtra(Intent.EXTRA_STREAM, viewUri)
+        val mimeType = resolveMimeType(resource)
+        // OkHttp already attaches the auth token via the account client's
+        // interceptor; no manual headers needed here.
+        val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+        val viewUri = file?.let {
+            MoeMemosFileProvider.getFileUri(context, it, resource.filename)
+        } ?: run {
+            val local = (resource.localUri ?: resource.uri).toUri()
+            when (local.scheme) {
+                "content" -> local
+                "file" -> local.path?.let { path ->
+                    File(path).takeIf { it.exists() }
+                        ?.let { MoeMemosFileProvider.getFileUri(context, it, resource.filename) }
+                }
+                else -> null
+            }
+        }
+
+        if (viewUri == null) {
+            Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(viewUri, mimeType)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            clipData = ClipData.newUri(context.contentResolver, resource.filename, viewUri)
         }
         try {
-            context.startActivity(Intent.createChooser(shareIntent, null))
+            context.startActivity(viewIntent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, viewUri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                clipData = ClipData.newUri(context.contentResolver, resource.filename, viewUri)
+            }
+            try {
+                context.startActivity(Intent.createChooser(shareIntent, null))
+            } catch (_: ActivityNotFoundException) {
+                Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
+            }
         }
+    } catch (e: Exception) {
+        Timber.d(e)
+        Toast.makeText(context, R.string.failed_to_open_attachment, Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -201,7 +207,7 @@ private suspend fun loadVideoFrame(
             // Stream only the needed range through MediaMetadataRetriever instead
             // of downloading the whole file; fall back to the cached download.
             extractVideoFrame { it.setDataSource(local.toString(), authHeaders) }?.let { return it }
-            val file = resolveAttachmentFile(context, resource, okHttpClient, authHeaders, cacheCanonical)
+            val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
                 ?: return null
             extractVideoFrame { it.setDataSource(file.absolutePath) }
         }
