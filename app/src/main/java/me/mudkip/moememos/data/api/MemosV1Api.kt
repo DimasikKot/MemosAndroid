@@ -7,7 +7,6 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonNames
-import kotlinx.serialization.json.JsonPrimitive
 import me.mudkip.moememos.data.model.MemoLocation
 import okhttp3.RequestBody
 import retrofit2.http.Body
@@ -64,9 +63,6 @@ interface MemosV1Api {
 
     @POST("api/v1/attachments")
     suspend fun createResource(@Body body: RequestBody): ApiResponse<MemosV1Resource>
-
-    @POST("api/attachments:upload")
-    suspend fun uploadAttachment(@Body body: RequestBody): ApiResponse<UploadAttachmentResponse>
 
     @DELETE("api/v1/attachments/{id}")
     suspend fun deleteResource(@Path("id") resourceId: String): ApiResponse<Unit>
@@ -150,19 +146,6 @@ data class UpdateMemoRequest(
 @Serializable
 data class ListResourceResponse(
     val attachments: List<MemosV1Resource>
-)
-
-/**
- * Response of `POST /api/attachments:upload` (AttachmentService.UploadAttachment).
- * int64 fields arrive as JSON strings per protojson; [committedSize] stays a
- * [JsonPrimitive] so both encodings parse.
- */
-@Serializable
-data class UploadAttachmentResponse(
-    val uploadId: String? = null,
-    val committedSize: JsonPrimitive? = null,
-    val maxChunkSize: Int? = null,
-    val attachment: MemosV1Resource? = null
 )
 
 @Serializable
