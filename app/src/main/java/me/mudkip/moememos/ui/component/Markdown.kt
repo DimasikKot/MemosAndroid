@@ -133,7 +133,7 @@ fun Markdown(
                         RoundedCornerSpanPainter(
                             cornerRadius = 4.sp,
                             padding = RoundedCornerSpanPainter.TextPaddingValues(
-                                horizontal = 4.sp,
+                                horizontal = 1.sp,
                                 vertical = 1.sp
                             )
                         )
