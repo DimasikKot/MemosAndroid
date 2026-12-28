@@ -227,8 +227,8 @@ internal suspend fun resolveAttachmentFile(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
-    cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?,
-    onProgress: ((Float) -> Unit)? = null
+    onProgress: ((Float) -> Unit)? = null,
+    cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ): File? {
     existingLocalFile(resource)?.let { return it }
 

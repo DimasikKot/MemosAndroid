@@ -189,7 +189,13 @@ suspend fun openVideoResource(
         val mimeType = resolveMimeType(resource)
         // OkHttp already attaches the auth token via the account client's
         // interceptor; no manual headers needed here.
-        val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical, onProgress)
+        val file = resolveAttachmentFile(
+            context,
+            resource,
+            okHttpClient,
+            onProgress = onProgress,
+            cacheCanonical = cacheCanonical
+        )
         val viewUri = file?.let {
             MoeMemosFileProvider.getFileUri(context, it, resource.filename)
         } ?: run {
@@ -256,7 +262,7 @@ private suspend fun loadVideoFrame(
             // Stream only the needed range through MediaMetadataRetriever instead
             // of downloading the whole file; fall back to the cached download.
             extractVideoFrame { it.setDataSource(local.toString(), authHeaders) }?.let { return it }
-            val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+            val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical = cacheCanonical)
                 ?: return null
             extractVideoFrame { it.setDataSource(file.absolutePath) }
         }
