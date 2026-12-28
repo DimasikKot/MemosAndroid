@@ -34,6 +34,7 @@ import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.DailyUsageStat
 import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.SyncStatus
+import me.mudkip.moememos.data.model.TagInfo
 import me.mudkip.moememos.data.service.AccountService
 import me.mudkip.moememos.data.service.MemoService
 import me.mudkip.moememos.ext.getErrorMessage
@@ -53,7 +54,7 @@ class MemosViewModel @Inject constructor(
     val commentCounts = mutableStateMapOf<Pair<String, String>, Int>()
     var memos = mutableStateListOf<MemoEntity>()
         private set
-    var tags = mutableStateListOf<String>()
+    var tags = mutableStateListOf<TagInfo>()
         private set
     var errorMessage: String? by mutableStateOf(null)
         private set

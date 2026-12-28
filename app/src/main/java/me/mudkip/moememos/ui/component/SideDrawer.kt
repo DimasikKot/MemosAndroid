@@ -199,7 +199,8 @@ fun SideDrawer(
         memosViewModel.tags.toList().forEach { tag ->
             item {
                 TagDrawerItem(
-                    tag = tag,
+                    tag = tag.name,
+                    count = tag.count,
                     selected = currentRoute == AppRoute.Tag(tag),
                     memosBackStack = memosBackStack,
                     drawerState = drawerState

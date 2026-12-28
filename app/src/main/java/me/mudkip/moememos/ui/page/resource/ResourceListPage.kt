@@ -139,8 +139,8 @@ fun ResourceListPage(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(bottom = 4.dp)
                 ) {
                     lazyItems(otherResources, key = { it.identifier }) { resource ->
                         Attachment(resource = resource)

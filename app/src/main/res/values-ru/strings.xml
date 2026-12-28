@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MoeMemos</string>
+    <string name="app_name">Memos Check</string>
     <string name="search">Поиск</string>
     <string name="back">Назад</string>
     <string name="memos">Memos</string>
@@ -41,7 +41,7 @@
     <string name="take_photo">Сделать снимок</string>
     <string name="post">Сообщение</string>
     <string name="any_thoughts">Ваши любые мысли…</string>
-    <string name="input_login_information">Пожалуйста, введите регистрационные данные вашего \n[✍️memos](https://github.com/usememos/memos) сервера.</string>
+    <string name="input_login_information">Пожалуйста, введите регистрационные данные вашего \n[✍️memos](https://github.com/DimasikKot/memos) сервера.</string>
     <string name="day">День</string>
     <string name="user_state_not_found">Пользователь не найден</string>
     <string name="cancel">Отмена</string>

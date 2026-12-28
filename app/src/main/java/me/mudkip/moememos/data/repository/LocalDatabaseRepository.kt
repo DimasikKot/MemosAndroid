@@ -15,6 +15,7 @@ import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.data.model.MemoLocation
 import me.mudkip.moememos.data.model.MemoLocationChange
 import me.mudkip.moememos.data.model.MemoVisibility
+import me.mudkip.moememos.data.model.TagInfo
 import me.mudkip.moememos.data.model.User
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.util.extractCustomTags
@@ -206,14 +207,16 @@ class LocalDatabaseRepository(
         }
     }
 
-    override suspend fun listTags(): ApiResponse<List<String>> {
+    override suspend fun listTags(): ApiResponse<List<TagInfo>> {
         return try {
             val tags = memoDao.getAllMemos(accountKey)
                 .asSequence()
                 .flatMap { extractCustomTags(it.content).asSequence() }
                 .filter { it.isNotBlank() }
-                .toSet()
-                .sorted()
+                .groupingBy { it }
+                .eachCount()
+                .map { (name, count) -> TagInfo(name, count) }
+                .sortedWith(compareByDescending<TagInfo> { it.count }.thenBy { it.name })
             ApiResponse.Success(tags)
         } catch (e: Exception) {
             ApiResponse.Failure.Exception(e)

@@ -118,7 +118,7 @@ class MeoMemosGlanceWidgetConfigurationActivity : ComponentActivity() {
                 // Fetch tags
                 val result = memoService.getRepository().listTags()
                 result.suspendOnSuccess {
-                    tags = data
+                    tags = data.map { it.name }
                 }
 
                 // Fetch current preferences

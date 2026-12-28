@@ -1,10 +1,13 @@
 package me.mudkip.moememos.ui.component
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Tag
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
@@ -20,6 +23,7 @@ import me.mudkip.moememos.ui.page.common.AppRoute
 @Composable
 fun TagDrawerItem(
     tag: String,
+    count: Int,
     selected: Boolean,
     memosBackStack: NavBackStack<NavKey>,
     drawerState: DrawerState? = null
@@ -27,7 +31,12 @@ fun TagDrawerItem(
     val scope = rememberCoroutineScope()
 
     NavigationDrawerItem(
-        label = { Text(tag) },
+        label = {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(tag, modifier = Modifier.weight(1f))
+                Text(count.toString(), color = MaterialTheme.colorScheme.outline)
+            }
+        },
         icon = { Icon(Icons.Outlined.Tag, contentDescription = null) },
         selected = selected,
         onClick = {

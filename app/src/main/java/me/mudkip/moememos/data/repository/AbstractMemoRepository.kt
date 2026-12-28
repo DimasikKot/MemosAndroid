@@ -13,6 +13,7 @@ import me.mudkip.moememos.data.model.MemoLocation
 import me.mudkip.moememos.data.model.MemoLocationChange
 import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.SyncStatus
+import me.mudkip.moememos.data.model.TagInfo
 import me.mudkip.moememos.data.model.User
 import okhttp3.MediaType
 import java.time.Instant
@@ -31,7 +32,7 @@ abstract class AbstractMemoRepository {
     abstract suspend fun archiveMemo(identifier: String): ApiResponse<Unit>
     abstract suspend fun restoreMemo(identifier: String): ApiResponse<Unit>
 
-    abstract suspend fun listTags(): ApiResponse<List<String>>
+    abstract suspend fun listTags(): ApiResponse<List<TagInfo>>
 
     abstract suspend fun listResources(): ApiResponse<List<ResourceEntity>>
     abstract suspend fun createResource(filename: String, type: MediaType?, contentUri: Uri, memoIdentifier: String? = null): ApiResponse<ResourceEntity>

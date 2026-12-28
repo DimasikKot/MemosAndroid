@@ -296,7 +296,7 @@ fun MemoInputPage(
                 visibilityMenuExpanded = visibilityMenuExpanded,
                 onVisibilityExpandedChange = { visibilityMenuExpanded = it },
                 onVisibilitySelected = { currentVisibility = it },
-                tags = memosViewModel.tags.toList(),
+                tags = memosViewModel.tags.map { it.name },
                 tagQuery = remember(text.text, text.selection) { currentTagQuery(text) },
                 onHashTagClick = { text = insertTagMarker(text) },
                 onTagSelected = { tag -> text = completeTag(text, tag) },

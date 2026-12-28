@@ -160,7 +160,7 @@ class QuickMemoViewModel @Inject constructor(
         return runCatching {
             var resultTags = emptyList<String>()
             memoService.getRepository().listTags().suspendOnSuccess {
-                resultTags = data
+                resultTags = data.map { it.name }
             }
             resultTags
         }.getOrDefault(emptyList())
