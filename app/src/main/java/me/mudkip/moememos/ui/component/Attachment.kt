@@ -250,7 +250,7 @@ internal suspend fun resolveAttachmentFile(
     return canonical
 }
 
-private fun existingLocalFile(resource: ResourceRepresentable): File? {
+internal fun existingLocalFile(resource: ResourceRepresentable): File? {
     val local = (resource.localUri ?: resource.uri).toUri()
     if (local.scheme != "file") {
         return null

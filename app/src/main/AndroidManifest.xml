@@ -87,6 +87,11 @@
             android:theme="@style/Theme.MoeMemos.MediaViewer" />
 
         <activity
+            android:name=".ui.media.VideoViewerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MoeMemos.MediaViewer" />
+
+        <activity
             android:name=".widget.MeoMemosGlanceWidgetConfigurationActivity"
             android:exported="true"
             android:theme="@style/Theme.MoeMemos">

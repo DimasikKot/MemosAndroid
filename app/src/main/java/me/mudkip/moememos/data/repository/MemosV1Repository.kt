@@ -4,10 +4,14 @@ import com.skydoves.sandwich.ApiResponse
 import com.skydoves.sandwich.getOrNull
 import com.skydoves.sandwich.mapSuccess
 import com.skydoves.sandwich.onSuccess
+import com.skydoves.sandwich.retrofit.statusCode
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import me.mudkip.moememos.data.api.MemosV1Api
 import me.mudkip.moememos.data.api.MemosV1CreateMemoRequest
 import me.mudkip.moememos.data.api.MemosV1Memo
@@ -15,6 +19,7 @@ import me.mudkip.moememos.data.api.MemosV1Resource
 import me.mudkip.moememos.data.api.MemosV1State
 import me.mudkip.moememos.data.api.MemosVisibility
 import me.mudkip.moememos.data.api.UpdateMemoRequest
+import me.mudkip.moememos.data.api.UploadAttachmentResponse
 import me.mudkip.moememos.data.constant.MoeMemosException
 import me.mudkip.moememos.data.model.Account
 import me.mudkip.moememos.data.model.Memo
@@ -24,9 +29,23 @@ import me.mudkip.moememos.data.model.MemoVisibility
 import me.mudkip.moememos.data.model.Resource
 import me.mudkip.moememos.data.model.User
 import okhttp3.MediaType
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.EOFException
+import java.io.InputStream
 import java.time.Instant
+import java.util.Base64
 
 private const val PAGE_SIZE = 200
+
+// Files above this size go through the chunked AttachmentService.UploadAttachment
+// endpoint instead of one inline base64 request, which would exceed proxy body
+// limits and buffer the whole file in server memory.
+private const val CHUNKED_UPLOAD_THRESHOLD_BYTES = 8L * 1024 * 1024
+private const val UPLOAD_CHUNK_SIZE_BYTES = 2L * 1024 * 1024
+private const val MAX_UPLOAD_CHUNK_RETRIES = 2
+private val uploadJsonMediaType = "application/json; charset=utf-8".toMediaType()
 
 data class CommentThread(
     val parent: Memo,
@@ -258,6 +277,12 @@ class MemosV1Repository(
         openInputStream: () -> java.io.InputStream,
         memoRemoteId: String?
     ): ApiResponse<Resource> {
+        if (contentLength != null && contentLength > CHUNKED_UPLOAD_THRESHOLD_BYTES) {
+            // Null means the server has no chunked upload route (pre-26.x);
+            // fall through to the inline request those servers accept.
+            uploadAttachmentInChunks(filename, type, contentLength, openInputStream, memoRemoteId)
+                ?.let { return it }
+        }
         val requestBody = StreamingBase64JsonRequestBody(
             filename = filename,
             type = type?.toString() ?: "application/octet-stream",
@@ -266,6 +291,122 @@ class MemosV1Repository(
             openInputStream = openInputStream
         )
         return memosApi.createResource(requestBody).mapSuccess { convertResource(this) }
+    }
+
+    /**
+     * Uploads through `POST /api/attachments:upload` in bounded chunks, the same
+     * flow the web client uses. Returns null when the route does not exist so the
+     * caller can retry with the inline endpoint.
+     */
+    private suspend fun uploadAttachmentInChunks(
+        filename: String,
+        type: MediaType?,
+        contentLength: Long,
+        openInputStream: () -> InputStream,
+        memoRemoteId: String?
+    ): ApiResponse<Resource>? {
+        val mimeType = type?.toString() ?: "application/octet-stream"
+        val memoName = memoRemoteId?.let { getName(it) }
+
+        val specBody = buildJsonObject {
+            putJsonObject("spec") {
+                putJsonObject("attachment") {
+                    put("filename", filename)
+                    put("type", mimeType)
+                    memoName?.let { put("memo", it) }
+                }
+                put("totalSize", JsonPrimitive(contentLength))
+            }
+        }.toString().toRequestBody(uploadJsonMediaType)
+
+        val init = when (val response = memosApi.uploadAttachment(specBody)) {
+            is ApiResponse.Success -> response.data
+            is ApiResponse.Failure.Error -> {
+                val statusCode = response.statusCode
+                if (statusCode == 404 || statusCode == 405 || statusCode == 501) {
+                    return null
+                }
+                return response.propagate()
+            }
+            is ApiResponse.Failure.Exception -> return response
+        }
+        val uploadId = init.uploadId?.takeIf { it.isNotEmpty() }
+            ?: return ApiResponse.Failure.Exception(IllegalStateException("upload init returned no upload_id"))
+        val chunkSize = init.maxChunkSize?.takeIf { it > 0 }?.toLong()
+            ?.coerceAtMost(UPLOAD_CHUNK_SIZE_BYTES)
+            ?: return ApiResponse.Failure.Exception(IllegalStateException("upload init returned no max_chunk_size"))
+
+        var offset = 0L
+        while (true) {
+            val end = minOf(offset + chunkSize, contentLength)
+            val finishWrite = end == contentLength
+            val data = Base64.getEncoder().encodeToString(readUploadChunk(openInputStream, offset, (end - offset).toInt()))
+            val chunkBody = buildJsonObject {
+                put("uploadId", uploadId)
+                put("writeOffset", JsonPrimitive(offset))
+                put("data", data)
+                put("finishWrite", finishWrite)
+            }.toString().toRequestBody(uploadJsonMediaType)
+
+            val result = when (val response = uploadChunkWithRetry(chunkBody)) {
+                is ApiResponse.Success -> response.data
+                is ApiResponse.Failure.Error -> return response.propagate()
+                is ApiResponse.Failure.Exception -> return response
+            }
+            val committed = result.committedSize?.content?.toLongOrNull()
+            if (committed != end) {
+                return ApiResponse.Failure.Exception(
+                    IllegalStateException("unexpected upload offset: committed=$committed expected=$end")
+                )
+            }
+            if (finishWrite) {
+                val attachment = result.attachment
+                    ?: return ApiResponse.Failure.Exception(IllegalStateException("upload finished without an attachment"))
+                return ApiResponse.Success(convertResource(attachment))
+            }
+            offset = end
+        }
+    }
+
+    private suspend fun uploadChunkWithRetry(body: RequestBody): ApiResponse<UploadAttachmentResponse> {
+        var attempt = 0
+        while (true) {
+            when (val response = memosApi.uploadAttachment(body)) {
+                is ApiResponse.Success -> return response
+                is ApiResponse.Failure.Exception -> {
+                    if (attempt >= MAX_UPLOAD_CHUNK_RETRIES) return response
+                    attempt++
+                }
+                is ApiResponse.Failure.Error -> {
+                    val retryable = response.statusCode.let { it == 500 || it == 502 || it == 503 || it == 504 }
+                    if (!retryable || attempt >= MAX_UPLOAD_CHUNK_RETRIES) return response
+                    attempt++
+                }
+            }
+        }
+    }
+
+    private fun readUploadChunk(openInputStream: () -> InputStream, offset: Long, length: Int): ByteArray {
+        openInputStream().use { input ->
+            var remaining = offset
+            while (remaining > 0) {
+                val skipped = input.skip(remaining)
+                if (skipped <= 0) {
+                    if (input.read() == -1) throw EOFException("attachment ended before offset $offset")
+                    remaining--
+                } else {
+                    remaining -= skipped
+                }
+            }
+            val buffer = ByteArray(length)
+            var read = 0
+            while (read < length) {
+                val n = input.read(buffer, read, length - read)
+                if (n < 0) break
+                read += n
+            }
+            return if (read == length) buffer else buffer.copyOf(read)
+        }
     }
 
     override suspend fun deleteResource(remoteId: String): ApiResponse<Unit> {

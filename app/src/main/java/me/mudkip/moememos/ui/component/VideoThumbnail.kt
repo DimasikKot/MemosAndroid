@@ -36,6 +36,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.skydoves.sandwich.ApiResponse
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,6 +44,8 @@ import me.mudkip.moememos.MoeMemosFileProvider
 import me.mudkip.moememos.R
 import me.mudkip.moememos.data.local.entity.ResourceEntity
 import me.mudkip.moememos.data.model.ResourceRepresentable
+import me.mudkip.moememos.ui.media.VideoViewerActivity
+import me.mudkip.moememos.util.mediaAuthHeaders
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import okhttp3.OkHttpClient
@@ -62,17 +65,20 @@ fun VideoThumbnail(
 ) {
     val context = LocalContext.current
     val memosViewModel = LocalMemos.current
-    val okHttpClient = LocalUserState.current.okHttpClient
+    val userState = LocalUserState.current
+    val okHttpClient = userState.okHttpClient
+    val account by userState.currentAccount.collectAsStateWithLifecycle()
     val cacheKey = resource.localUri ?: resource.uri
+    val authHeaders = remember(account, cacheKey) { mediaAuthHeaders(account, resource.uri) }
     var frame by remember(cacheKey) { mutableStateOf(videoFrameCache.get(cacheKey)) }
 
-    LaunchedEffect(cacheKey) {
+    LaunchedEffect(cacheKey, authHeaders) {
         if (frame != null) {
             return@LaunchedEffect
         }
         val loaded = runCatching {
             withContext(Dispatchers.IO) {
-                loadVideoFrame(context, resource, okHttpClient) { identifier, uri ->
+                loadVideoFrame(context, resource, okHttpClient, authHeaders) { identifier, uri ->
                     if (memosViewModel.cacheResourceFile(identifier, uri) is ApiResponse.Success) {
                         memosViewModel.getResourceById(identifier)
                     } else {
@@ -126,7 +132,8 @@ fun VideoThumbnail(
 }
 
 /**
- * Downloads the video in full (when needed) and opens it with an external app.
+ * Streams remote videos in-app when possible; local files keep the external
+ * player flow.
  */
 suspend fun openVideoResource(
     context: Context,
@@ -135,6 +142,25 @@ suspend fun openVideoResource(
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ) {
     val mimeType = resolveMimeType(resource)
+    val localFile = existingLocalFile(resource)
+    val playbackUri = localFile?.let { Uri.fromFile(it) }
+        ?: (resource.localUri ?: resource.uri).toUri()
+    val playable = when (playbackUri.scheme) {
+        "http", "https" -> true
+        "file" -> localFile != null
+        "content" -> true
+        else -> false
+    }
+    if (playable) {
+        context.startActivity(
+            Intent(context, VideoViewerActivity::class.java).apply {
+                putExtra(VideoViewerActivity.EXTRA_VIDEO_URL, playbackUri.toString())
+                putExtra(VideoViewerActivity.EXTRA_MIME_TYPE, mimeType)
+            }
+        )
+        return
+    }
+
     val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
     val viewUri = file?.let {
         MoeMemosFileProvider.getFileUri(context, it, resource.filename)
@@ -180,24 +206,32 @@ private suspend fun loadVideoFrame(
     context: Context,
     resource: ResourceRepresentable,
     okHttpClient: OkHttpClient,
+    authHeaders: Map<String, String>,
     cacheCanonical: suspend (resourceIdentifier: String, downloadedUri: Uri) -> ResourceEntity?
 ): Bitmap? {
+    val local = (resource.localUri ?: resource.uri).toUri()
+    return when (local.scheme) {
+        "file" -> {
+            val path = local.path ?: return null
+            extractVideoFrame { it.setDataSource(path) }
+        }
+        "content" -> extractVideoFrame { it.setDataSource(context, local) }
+        "http", "https" -> {
+            // Stream only the needed range through MediaMetadataRetriever instead
+            // of downloading the whole file; fall back to the cached download.
+            extractVideoFrame { it.setDataSource(context, local, authHeaders) }?.let { return it }
+            val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
+                ?: return null
+            extractVideoFrame { it.setDataSource(file.absolutePath) }
+        }
+        else -> null
+    }
+}
+
+private fun extractVideoFrame(setup: (MediaMetadataRetriever) -> Unit): Bitmap? {
     val retriever = MediaMetadataRetriever()
     return try {
-        val local = (resource.localUri ?: resource.uri).toUri()
-        when (local.scheme) {
-            "file" -> {
-                val path = local.path ?: return null
-                retriever.setDataSource(path)
-            }
-            "content" -> retriever.setDataSource(context, local)
-            "http", "https" -> {
-                val file = resolveAttachmentFile(context, resource, okHttpClient, cacheCanonical)
-                    ?: return null
-                retriever.setDataSource(file.absolutePath)
-            }
-            else -> return null
-        }
+        setup(retriever)
         retriever.extractThumbnailFrame()
     } catch (e: Exception) {
         Timber.d(e)

@@ -3,6 +3,11 @@
     android:height="108dp"
     android:viewportWidth="1028"
     android:viewportHeight="1028">
+    <group
+        android:pivotX="514"
+        android:pivotY="514"
+        android:scaleX="0.68"
+        android:scaleY="0.85">
     <path
         android:pathData="M343,483.6L377.6,483.6C383.7,483.6 388.7,488.5 388.7,494.7L388.7,529.3C388.7,535.5 383.7,540.4 377.6,540.4L343,540.4C336.8,540.4 331.9,535.5 331.9,529.3L331.9,494.7C331.9,488.5 336.8,483.6 343,483.6Z"
         android:fillColor="#000000"
@@ -138,4 +143,5 @@
         android:fillColor="#000000"
         android:fillType="nonZero"
         android:strokeColor="#00000000"/>
+    </group>
 </vector>
