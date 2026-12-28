@@ -114,7 +114,7 @@ private fun VideoViewerScreen(
                     setOnClickListener {
                         if (controller.isShowing) controller.hide() else controller.show()
                     }
-                    mediaController = controller
+                    setMediaController(controller)
                 }
             }
         )
