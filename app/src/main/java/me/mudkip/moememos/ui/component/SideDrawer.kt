@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LabelOff
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DrawerState
@@ -41,6 +42,7 @@ import me.mudkip.moememos.ext.navigateSingleTop
 import me.mudkip.moememos.ext.string
 import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
+import me.mudkip.moememos.util.extractCustomTags
 import me.mudkip.moememos.viewmodel.LocalMemos
 import me.mudkip.moememos.viewmodel.LocalUserState
 import java.time.DayOfWeek
@@ -69,6 +71,9 @@ fun SideDrawer(
     val hasExplore = currentAccount !is Account.Local
     val rootBackStack = LocalRootNavBackStack.current
     val currentRoute = memosBackStack.lastOrNull()
+    val untaggedCount = remember(memosViewModel.memos.toList()) {
+        memosViewModel.memos.count { extractCustomTags(it.content).isEmpty() }
+    }
 
     LazyColumn {
         item {
@@ -104,13 +109,6 @@ fun SideDrawer(
             }
         }
 
-        item {
-            Text(
-                R.string.moe_memos.string,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(20.dp)
-            )
-        }
         item {
             NavigationDrawerItem(
                 label = { Text(R.string.memos.string) },
@@ -196,6 +194,15 @@ fun SideDrawer(
             )
         }
 
+        item {
+            UntaggedDrawerItem(
+                count = untaggedCount,
+                selected = currentRoute == AppRoute.Untagged,
+                memosBackStack = memosBackStack,
+                drawerState = drawerState
+            )
+        }
+
         memosViewModel.tags.toList().forEach { tag ->
             item {
                 TagDrawerItem(
@@ -214,4 +221,32 @@ fun SideDrawer(
         delay(0)
         showHeatMap = true
     }
+}
+
+@Composable
+private fun UntaggedDrawerItem(
+    count: Int,
+    selected: Boolean,
+    memosBackStack: NavBackStack<NavKey>,
+    drawerState: DrawerState? = null
+) {
+    val scope = rememberCoroutineScope()
+
+    NavigationDrawerItem(
+        label = {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(R.string.untagged.string, modifier = Modifier.weight(1f))
+                Text(count.toString(), color = MaterialTheme.colorScheme.outline)
+            }
+        },
+        icon = { Icon(Icons.Outlined.LabelOff, contentDescription = null) },
+        selected = selected,
+        onClick = {
+            scope.launch {
+                memosBackStack.navigateSingleTop(AppRoute.Untagged)
+                drawerState?.close()
+            }
+        },
+        modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
+    )
 }

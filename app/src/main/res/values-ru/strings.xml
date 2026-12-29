@@ -10,12 +10,14 @@
     <string name="remove">Удалить</string>
     <string name="resources">Ресурсы</string>
     <string name="image">Изображения</string>
+    <string name="video">Видео</string>
     <string name="other">Другое</string>
     <string name="archived">В архиве</string>
     <string name="settings">Настройки</string>
     <string name="tags">Теги</string>
     <string name="memo">Заметка</string>
     <string name="tag">Тег</string>
+    <string name="untagged">Без тегов</string>
     <string name="fill_login_form">Пожалуйста, заполните форму входа в систему.</string>
     <string name="acknowledgements">Лицензии</string>
     <string name="privacy_policy">Политика конфиденциальности</string>

@@ -52,6 +52,13 @@ fun MemosNavigation(
                 )
             }
 
+            entry<AppRoute.Untagged> {
+                UntaggedMemoPage(
+                    drawerState = drawerState,
+                    backStack = backStack
+                )
+            }
+
             entry<AppRoute.Explore> {
                 if (hasExplore) {
                     MemoBrowserShortcuts(backStack)

@@ -46,6 +46,9 @@ sealed interface AppRoute : NavKey {
     data class Tag(val tag: String) : AppRoute
 
     @Serializable
+    data object Untagged : AppRoute
+
+    @Serializable
     data class Comments(val memoId: String) : AppRoute
 
     @Serializable
@@ -72,6 +75,7 @@ private val AppRouteSavedStateConfiguration = SavedStateConfiguration {
             subclass(AppRoute.Account::class)
             subclass(AppRoute.Search::class)
             subclass(AppRoute.Tag::class)
+            subclass(AppRoute.Untagged::class)
             subclass(AppRoute.Comments::class)
             subclass(AppRoute.MemoDetail::class)
             subclass(AppRoute.Archived::class)

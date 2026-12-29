@@ -45,6 +45,7 @@ import me.mudkip.moememos.ui.component.MemosCard
 import me.mudkip.moememos.ui.page.common.AppRoute
 import me.mudkip.moememos.ui.page.common.LocalRootNavBackStack
 import me.mudkip.moememos.ui.util.edgeToEdgeContentPadding
+import me.mudkip.moememos.util.extractCustomTags
 import me.mudkip.moememos.util.hasCustomTag
 import me.mudkip.moememos.util.memoMatchesSearch
 import me.mudkip.moememos.viewmodel.LocalMemos
@@ -58,6 +59,7 @@ fun MemosList(
     contentPadding: PaddingValues,
     lazyListState: LazyListState = rememberLazyListState(),
     tag: String? = null,
+    untaggedOnly: Boolean = false,
     searchString: String? = null,
     additionalBottomPadding: Dp = 16.dp,
     onRefresh: (suspend () -> Unit)? = null,
@@ -79,7 +81,7 @@ fun MemosList(
     val scope = rememberCoroutineScope()
     var isRefreshing by remember { mutableStateOf(false) }
     var syncAlert by remember { mutableStateOf<PullRefreshSyncAlert?>(null) }
-    val filteredMemos = remember(viewModel.memos.toList(), tag, searchString) {
+    val filteredMemos = remember(viewModel.memos.toList(), tag, untaggedOnly, searchString) {
         val pinned = viewModel.memos.filter { it.pinned }
         val nonPinned = viewModel.memos.filter { !it.pinned }
         var fullList = pinned + nonPinned
@@ -87,6 +89,12 @@ fun MemosList(
         tag?.let { tag ->
             fullList = fullList.filter { memo ->
                 hasCustomTag(memo.content, tag)
+            }
+        }
+
+        if (untaggedOnly) {
+            fullList = fullList.filter { memo ->
+                extractCustomTags(memo.content).isEmpty()
             }
         }
 

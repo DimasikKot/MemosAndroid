@@ -9,6 +9,7 @@
     <string name="remove">Remove</string>
     <string name="resources">Resources</string>
     <string name="image">Image</string>
+    <string name="video">Video</string>
     <string name="failed_to_load_image">Failed to load image</string>
     <string name="other">Other</string>
     <string name="archived">Archived</string>
@@ -16,6 +17,7 @@
     <string name="tags">Tags</string>
     <string name="memo">Memo</string>
     <string name="tag">Tag</string>
+    <string name="untagged">Untagged</string>
     <string name="day">Day</string>
     <string name="fill_login_form">Please fill the login form.</string>
     <string name="acknowledgements">Acknowledgements</string>
