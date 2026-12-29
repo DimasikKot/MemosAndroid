@@ -26,16 +26,12 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.extendedspans.ExtendedSpans
-import com.mikepenz.markdown.compose.extendedspans.RoundedCornerSpanPainter
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
 import com.mikepenz.markdown.compose.elements.MarkdownTable
-import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
-import com.mikepenz.markdown.compose.elements.MarkdownTableRow
 import com.mikepenz.markdown.compose.elements.highlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.highlightedCodeFence
 import com.mikepenz.markdown.m3.markdownColor
@@ -130,23 +126,15 @@ fun Markdown(
                 list = bodyTextStyle
             ),
             colors = markdownColor(
-                tableBackground = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f)
+                tableBackground = MaterialTheme.colorScheme.surfaceContainerHighest
             ),
             dimens = markdownDimens(
-                tableCellPadding = 8.dp
+                tableCellPadding = 6.dp
             ),
             extendedSpans = markdownExtendedSpans {
-                remember {
-                    ExtendedSpans(
-                        RoundedCornerSpanPainter(
-                            cornerRadius = 8.sp,
-                            padding = RoundedCornerSpanPainter.TextPaddingValues(
-                                horizontal = 0.sp,
-                                vertical = 1.sp
-                            )
-                        )
-                    )
-                }
+                ExtendedSpans(
+                    TrimmedRoundedCornerSpanPainter()
+                )
             },
             annotator = markdownAnnotator(
                 config = markdownAnnotatorConfig(eolAsNewLine = true),
@@ -211,7 +199,7 @@ fun Markdown(
                         node = it.node,
                         style = it.typography.table,
                         headerBlock = { content, header, tableWidth, style ->
-                            MarkdownTableHeader(
+                            MemoTableHeader(
                                 content = content,
                                 header = header,
                                 tableWidth = tableWidth,
@@ -221,7 +209,7 @@ fun Markdown(
                             )
                         },
                         rowBlock = { content, row, tableWidth, style ->
-                            MarkdownTableRow(
+                            MemoTableRow(
                                 content = content,
                                 header = row,
                                 tableWidth = tableWidth,
