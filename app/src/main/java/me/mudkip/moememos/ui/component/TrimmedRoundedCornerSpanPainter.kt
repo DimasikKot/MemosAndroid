@@ -29,7 +29,7 @@ import com.mikepenz.markdown.compose.extendedspans.SpanDrawInstructions
 class TrimmedRoundedCornerSpanPainter(
     private val cornerRadius: TextUnit = 8.sp,
     private val padding: RoundedCornerSpanPainter.TextPaddingValues =
-        RoundedCornerSpanPainter.TextPaddingValues(horizontal = 0.sp, vertical = 1.sp),
+        RoundedCornerSpanPainter.TextPaddingValues(horizontal = 2.sp, vertical = 1.sp),
     private val topMargin: TextUnit = 1.sp,
     private val bottomMargin: TextUnit = 1.sp,
 ) : ExtendedSpanPainter() {
