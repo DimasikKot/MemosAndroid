@@ -38,11 +38,13 @@ import com.mikepenz.markdown.compose.elements.MarkdownTableHeader
 import com.mikepenz.markdown.compose.elements.MarkdownTableRow
 import com.mikepenz.markdown.compose.elements.highlightedCodeBlock
 import com.mikepenz.markdown.compose.elements.highlightedCodeFence
+import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
 import com.mikepenz.markdown.model.ImageData
 import com.mikepenz.markdown.model.ImageTransformer
 import com.mikepenz.markdown.model.markdownAnnotator
 import com.mikepenz.markdown.model.markdownAnnotatorConfig
+import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.utils.EntityConverter
@@ -127,13 +129,19 @@ fun Markdown(
                 bullet = bodyTextStyle,
                 list = bodyTextStyle
             ),
+            colors = markdownColor(
+                tableBackground = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.05f)
+            ),
+            dimens = markdownDimens(
+                tableCellPadding = 8.dp
+            ),
             extendedSpans = markdownExtendedSpans {
                 remember {
                     ExtendedSpans(
                         RoundedCornerSpanPainter(
-                            cornerRadius = 4.sp,
+                            cornerRadius = 8.sp,
                             padding = RoundedCornerSpanPainter.TextPaddingValues(
-                                horizontal = 1.sp,
+                                horizontal = 0.sp,
                                 vertical = 1.sp
                             )
                         )
