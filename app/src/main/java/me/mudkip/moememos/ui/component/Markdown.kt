@@ -28,6 +28,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import com.mikepenz.markdown.coil3.Coil3ImageTransformerImpl
+import com.mikepenz.markdown.compose.LocalMarkdownTypography
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.compose.extendedspans.ExtendedSpans
 import com.mikepenz.markdown.compose.elements.MarkdownCheckBox
@@ -44,9 +45,12 @@ import com.mikepenz.markdown.model.markdownDimens
 import com.mikepenz.markdown.model.markdownExtendedSpans
 import com.mikepenz.markdown.model.rememberMarkdownState
 import com.mikepenz.markdown.utils.EntityConverter
+import com.mikepenz.markdown.utils.codeSpanStyle
+import com.mikepenz.markdown.utils.getUnescapedTextInNode
 import me.mudkip.moememos.util.findCustomTagMatches
 import me.mudkip.moememos.util.getCustomTagName
 import me.mudkip.moememos.util.isCustomTagSupportedNode
+import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.getTextInNode
 import com.mikepenz.markdown.m3.Markdown as M3Markdown
@@ -73,6 +77,7 @@ fun Markdown(
     val h5TextStyle = withOptionalTextAlign(MaterialTheme.typography.titleMedium)
     val h6TextStyle = withOptionalTextAlign(MaterialTheme.typography.titleSmall)
     val uriHandler = LocalUriHandler.current
+    val codeSpanStyle = LocalMarkdownTypography.current.codeSpanStyle
     val tagLinkStyle = TextLinkStyles(
         style = SpanStyle(
             color = MaterialTheme.colorScheme.primary,
@@ -139,6 +144,17 @@ fun Markdown(
             annotator = markdownAnnotator(
                 config = markdownAnnotatorConfig(eolAsNewLine = true),
                 annotate = { content, child ->
+                    if (child.type == MarkdownElementTypes.CODE_SPAN) {
+                        // The library wraps code spans in literal spaces inside the styled
+                        // range (` CODE `), leaving visible gaps once the background is
+                        // trimmed. Render the span ourselves without the padding spaces.
+                        pushStyle(codeSpanStyle)
+                        child.children
+                            .filter { it.type != MarkdownTokenTypes.BACKTICK }
+                            .forEach { append(it.getUnescapedTextInNode(content)) }
+                        pop()
+                        return@markdownAnnotator true
+                    }
                     if (child.type != MarkdownTokenTypes.TEXT) {
                         return@markdownAnnotator false
                     }
