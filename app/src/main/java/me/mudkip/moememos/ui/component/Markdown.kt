@@ -129,7 +129,7 @@ fun Markdown(
                 tableBackground = MaterialTheme.colorScheme.surfaceContainerHighest
             ),
             dimens = markdownDimens(
-                tableCellPadding = 2.dp
+                tableCellPadding = 4.dp
             ),
             extendedSpans = markdownExtendedSpans {
                 ExtendedSpans(

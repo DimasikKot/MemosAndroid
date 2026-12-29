@@ -45,6 +45,8 @@ import com.mikepenz.markdown.utils.MARKDOWN_TAG_IMAGE_URL
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes.CELL
 
+private val TABLE_ROW_VERTICAL_PADDING = 4.dp
+
 /**
  * Copy of the library's [com.mikepenz.markdown.compose.elements.MarkdownTableHeader]
  * that renders cells with [MemoTableCellText] instead of MarkdownTableBasicText,
@@ -68,7 +70,7 @@ fun MemoTableHeader(
         header.children.filter { it.type == CELL }.forEachIndexed { colIndex, cell ->
             Column(
                 modifier = Modifier
-                    .padding(tableCellPadding)
+                    .padding(horizontal = tableCellPadding, vertical = TABLE_ROW_VERTICAL_PADDING)
                     .weight(1f)
                     .semantics {
                         heading()
@@ -114,7 +116,7 @@ fun MemoTableRow(
         header.children.filter { it.type == CELL }.forEachIndexed { colIndex, cell ->
             Column(
                 modifier = Modifier
-                    .padding(tableCellPadding)
+                    .padding(horizontal = tableCellPadding, vertical = TABLE_ROW_VERTICAL_PADDING)
                     .weight(1f)
                     .semantics {
                         collectionItemInfo = CollectionItemInfo(
