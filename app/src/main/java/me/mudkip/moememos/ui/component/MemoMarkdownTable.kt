@@ -166,11 +166,11 @@ fun MemoTableCellText(
     val imageTags = remember(text) {
         text.getStringAnnotations(0, text.length)
             .map { it.item }
-            .filter { it.startsWith("$MARKDOWN_TAG_IMAGE_URL_") }
+            .filter { it.startsWith("${MARKDOWN_TAG_IMAGE_URL}_") }
             .distinct()
     }
     val inlineContent = userInlineContent + imageTags.associateWith { tag ->
-        val url = tag.removePrefix("$MARKDOWN_TAG_IMAGE_URL_")
+        val url = tag.removePrefix("${MARKDOWN_TAG_IMAGE_URL}_")
         val config = transformer.placeholderConfig(
             link = url,
             density = density,
